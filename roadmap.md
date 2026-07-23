@@ -22,17 +22,18 @@ Exit: the unpacked extension builds, scans ordinary pages without mutation, and 
 - [x] Expand URL and credential-like redaction with adversarial fixtures
 - [x] Add accessible filters for severity, confidence, and category
 - [x] Add JSON and Markdown export through a user-initiated object URL
-- [ ] Add an explicit coverage model for completed, unavailable, and inconclusive checks
+- [x] Add an explicit coverage model for completed, unavailable, and inconclusive checks
 - [ ] Build controlled safe/vulnerable fixture pages and browser integration tests
 
 Exit: hostile or unusually large pages cannot escape defined resource budgets, and all collected fields have privacy tests.
 
 ## MVP: reload-based header and network evidence
 
-- [ ] Design a transparent “reload for deeper evidence” flow
-- [ ] Add short-lived observational `webRequest` capture
-- [ ] Request origin access only when needed and explain incomplete visibility
-- [ ] Evaluate CSP, HSTS, framing policy, nosniff, Referrer-Policy, and Permissions-Policy
+- [x] Design a transparent “reload for deeper evidence” flow
+- [x] Add short-lived observational `webRequest` capture for the main document
+- [x] Request origin access only when needed and explain incomplete visibility
+- [x] Evaluate CSP, HSTS, framing policy, nosniff, and Referrer-Policy
+- [ ] Add context-aware Permissions-Policy evaluation
 - [ ] Detect mixed resource references and insecure WebSocket endpoints
 - [ ] Deduplicate findings and group third-party origins
 - [ ] Persist only resumable ephemeral state in `chrome.storage.session`

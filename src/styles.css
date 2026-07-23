@@ -31,6 +31,7 @@ button.secondary { width: auto; padding: 7px 11px; color: #d6e6df; background: #
 @keyframes spin { to { transform: rotate(360deg); } }
 #results, .error { padding-top: 22px; }
 .page-url { margin: 8px 0 16px; overflow: hidden; color: #789087; font: 11px ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.deep-scan-note { margin: -8px 0 16px; color: #8ea69c; font-size: 11px; line-height: 1.45; }
 .counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 18px; }
 .count { padding: 8px; border: 1px solid #23332d; border-radius: 8px; background: #101a17; text-align: center; }
 .count strong, .count span { display: block; }
@@ -56,7 +57,8 @@ button.secondary { width: auto; padding: 7px 11px; color: #d6e6df; background: #
 .meta { margin: 12px 0 0; color: #687d74; font-size: 9px; text-transform: uppercase; }
 .coverage { margin-top: 15px; color: #83988f; font-size: 11px; line-height: 1.5; }
 .coverage summary { cursor: pointer; color: #afc0b9; }
-.coverage p { margin: 8px 0 0; }
+.coverage ul { display: grid; gap: 7px; margin: 9px 0 0; padding-left: 18px; }
+.coverage li { padding-left: 2px; }
 .empty { padding: 16px; border: 1px solid #244335; border-radius: 8px; color: #a9c0b6; background: #102219; line-height: 1.5; }
 .error h2 { color: #ff9c9c; }
 .error p { color: #acbbb5; line-height: 1.5; }

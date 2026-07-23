@@ -1,11 +1,13 @@
 import "./styles.css";
 import type { Finding, ScanMessage, ScanResult, Severity } from "./model";
+import { originPatternForPage, requireOriginPermission } from "./origin-permission";
 
 const scanButton = requiredButton("scan-button");
 const rescanButton = requiredButton("rescan-button");
 const retryButton = requiredButton("retry-button");
 const exportJsonButton = requiredButton("export-json-button");
 const exportMarkdownButton = requiredButton("export-markdown-button");
+const deepScanButton = requiredButton("deep-scan-button");
 const intro = requiredElement("intro");
 const progress = requiredElement("progress");
 const results = requiredElement("results");
@@ -17,6 +19,7 @@ rescanButton.addEventListener("click", () => void startScan());
 retryButton.addEventListener("click", () => void startScan());
 exportJsonButton.addEventListener("click", () => exportResult("json"));
 exportMarkdownButton.addEventListener("click", () => exportResult("markdown"));
+deepScanButton.addEventListener("click", () => void startDeepScan());
 
 let currentResult: ScanResult | null = null;
 let currentFindings: Finding[] = [];
@@ -45,6 +48,28 @@ async function startScan(): Promise<void> {
     showOnly(results);
   } catch (cause) {
     showError(cause instanceof Error ? cause.message : "The page could not be inspected.");
+  }
+}
+
+async function startDeepScan(): Promise<void> {
+  if (!currentResult) return;
+  try {
+    const originPattern = originPatternForPage(currentResult.observation.pageUrl);
+    const granted = await chrome.permissions.request({ origins: [originPattern] });
+    requireOriginPermission(granted, "denied");
+
+    showOnly(progress);
+    const tabId = await getScanTargetTabId();
+    const response = await chrome.runtime.sendMessage<ScanMessage, ScanMessage>({
+      type: "START_DEEP_SCAN",
+      tabId
+    });
+    if (response.type === "SCAN_FAILED") throw new Error(response.error);
+    if (response.type !== "SCAN_COMPLETE") throw new Error("The deeper scan returned an unexpected response.");
+    renderResult(response.result);
+    showOnly(results);
+  } catch (cause) {
+    showError(cause instanceof Error ? cause.message : "The deeper scan could not be completed.");
   }
 }
 
@@ -98,6 +123,7 @@ function renderResult(result: ScanResult): void {
   requiredElement("page-url").textContent = observation.pageUrl;
   requiredElement("budget-notice").hidden = !observation.budgetExceeded;
   renderCounts(findings);
+  renderCoverage(result);
   currentResult = result;
   currentFindings = findings;
   filters.hidden = findings.length === 0;
@@ -131,6 +157,12 @@ function toExportMarkdown(result: ScanResult): string {
     ""
   ];
 
+  lines.push("## Coverage", "");
+  for (const item of result.coverage ?? []) {
+    lines.push(`- **${item.label}: ${item.status}.** ${item.detail}`);
+  }
+  lines.push("");
+
   if (findings.length === 0) {
     lines.push(
       "No findings were produced by the checks completed for this page. This is not proof that the page is secure."
@@ -160,6 +192,19 @@ function toExportMarkdown(result: ScanResult): string {
   }
 
   return lines.join("\n");
+}
+
+function renderCoverage(result: ScanResult): void {
+  const list = requiredElement("coverage-list");
+  list.replaceChildren();
+  for (const item of result.coverage ?? []) {
+    const row = document.createElement("li");
+    row.append(
+      textElement("strong", `${item.label}: ${item.status}. `),
+      document.createTextNode(item.detail)
+    );
+    list.append(row);
+  }
 }
 
 function downloadTextFile(filename: string, mimeType: string, content: string): void {

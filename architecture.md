@@ -36,6 +36,8 @@ Side panel renders findings with textContent only
 
 Manifest V3 workers can be suspended at any time. Future scan state must be either disposable or resumable from minimal data in `chrome.storage.session`.
 
+The optional deeper-evidence flow requests access to only the current HTTP(S) origin, installs a bounded `webRequest` listener, reloads the tab once, and retains only an allowlist of main-document security headers. Header values are capped at 8 KiB each. The listener is removed on completion or timeout, and the optional origin permission is removed after every attempt. Redirects outside the granted origin remain incomplete rather than expanding access silently.
+
 ### Collector
 
 `src/collector.ts` runs in Chrome's isolated world. It collects narrow structured facts and never reads input values, editable text, cookies, storage values, response bodies, or full HTML. Collection is capped at 100 forms and 500 script/frame resources.
@@ -52,6 +54,8 @@ Rules never equate absence of evidence with safety. Every new rule requires posi
 
 `PageObservation` is the collector/service-worker boundary. `Finding` is the analysis/UI boundary. Both live in `src/model.ts`.
 
+`HeaderObservation` contains only the response URL, status code, and allowlisted policy headers. `CoverageItem` records whether each capability completed, was not tested, was unavailable, or was inconclusive; absence of a finding is never used as a substitute for coverage.
+
 Raw observations and the latest result are held in `chrome.storage.session` so a newly opened or resumed side panel can receive the action-triggered scan. This storage is memory-backed and cleared when the extension, browser, or session ends. As persistence evolves:
 
 - use `chrome.storage.session` by default;
@@ -67,8 +71,12 @@ Required permissions are deliberately limited:
 - `scripting`: isolated collector injection;
 - `storage`: reserved for ephemeral scan state and explicit settings.
 - `sidePanel`: presents long-form findings without a constrained popup or nested scrolling region.
+- `tabs` and `webNavigation`: bind results to the selected tab and invalidate stale scans on navigation.
+- `webRequest`: observes allowlisted response-header metadata only during the explicit reload flow.
 
-Do not add `<all_urls>`, `cookies`, `webRequest`, host permissions, or `downloads` without implementing a user-visible feature, documenting the new data access, and updating the threat model.
+Optional host access is declared for HTTP(S), but no origin is granted by default. The side panel requests one current origin after the user chooses **Reload for headers**, and the service worker removes that grant after capture. Denied or revoked access fails the deeper scan without weakening the quick scan or claiming header coverage.
+
+Do not add permanent `<all_urls>`, `cookies`, broader host permissions, or `downloads` without implementing a user-visible feature, documenting the new data access, and updating the threat model.
 
 ## Threat model
 
@@ -83,6 +91,7 @@ Security invariants:
 5. Cancel or isolate results when tab/document identity changes.
 6. Bundle executable code; remote data must never become executable rules.
 7. Keep optional permissions just-in-time and independently revocable.
+8. Never retain response bodies or headers outside the explicit security-policy allowlist.
 
 ## Build and test
 
@@ -94,5 +103,5 @@ The extension should eventually add browser integration tests against a controll
 
 - Plain TypeScript and DOM APIs are preferred until UI complexity justifies a framework.
 - Rules remain pure and local.
-- Network/header capture is a separate, explicit reload flow because `activeTab` alone cannot recover completed requests.
+- Network/header capture is a separate, explicit reload flow because `activeTab` alone cannot recover completed requests. Current capture is limited to the main document response.
 - Project/CI scanning remains a separate product surface and evidence source.

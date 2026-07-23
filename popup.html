@@ -36,10 +36,12 @@
           <div class="summary-actions">
             <button id="export-json-button" class="secondary" type="button">Export JSON</button>
             <button id="export-markdown-button" class="secondary" type="button">Export Markdown</button>
+            <button id="deep-scan-button" class="secondary" type="button">Reload for headers</button>
             <button id="rescan-button" class="secondary" type="button">Rescan</button>
           </div>
         </div>
         <p id="page-url" class="page-url"></p>
+        <p class="deep-scan-note">Header scan: temporarily allow this origin and reload the page once. Access is removed afterward.</p>
         <p id="budget-notice" class="budget-notice" hidden>Collection stopped early on a resource, size, or time budget. Some findings may be incomplete.</p>
         <div id="counts" class="counts"></div>
 
@@ -70,7 +72,7 @@
         <div id="findings" class="findings"></div>
         <details class="coverage">
           <summary>Coverage and limitations</summary>
-          <p>This quick scan observes the current top-level DOM only. It does not test server-side behavior, authorization, response headers, or cross-origin frame contents.</p>
+          <ul id="coverage-list"></ul>
         </details>
       </section>
 

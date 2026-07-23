@@ -41,12 +41,30 @@ export interface Finding {
   verification: string;
 }
 
+export type CoverageStatus = "completed" | "not-tested" | "unavailable" | "inconclusive";
+
+export interface CoverageItem {
+  id: "dom" | "response-headers" | "network" | "cross-origin-frames" | "server-behavior";
+  label: string;
+  status: CoverageStatus;
+  detail: string;
+}
+
+export interface HeaderObservation {
+  url: string;
+  statusCode: number;
+  headers: Record<string, string>;
+}
+
 export interface ScanResult {
   observation: PageObservation;
   findings: Finding[];
+  coverage: CoverageItem[];
+  headerObservation?: HeaderObservation;
 }
 
 export type ScanMessage =
   | { type: "START_SCAN"; tabId: number }
+  | { type: "START_DEEP_SCAN"; tabId: number }
   | { type: "SCAN_COMPLETE"; scanId: string; result: ScanResult }
   | { type: "SCAN_FAILED"; scanId: string; error: string };

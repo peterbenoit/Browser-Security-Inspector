@@ -7,8 +7,10 @@ The current vertical slice scans the top-level DOM for:
 - HTTP pages and insecure password-form targets
 - Sensitive-looking forms using GET
 - Password autocomplete guidance
-- Cross-origin scripts without Subresource Integrity
+- Grouped inventory of cross-origin scripts without Subresource Integrity
 - Inline event-handler inventory
+
+An optional **Reload for headers** action requests temporary access to the current origin, reloads once, and evaluates selected main-document response headers: CSP, HSTS, framing protection, MIME sniffing protection, and Referrer Policy. The origin grant is removed after the capture attempt.
 
 It deliberately does not read field values, cookies, request bodies, storage values, screenshots, or full DOM HTML. URL fragments are removed and query values are redacted before they reach the extension.
 
@@ -46,7 +48,7 @@ Use `npm run dev` while developing. Vite rebuilds `dist` when source files chang
 
 ## Current limitations
 
-The initial scan covers only the active tab's top-level DOM at one moment. It does not yet capture response headers, network activity, cross-origin frame contents, external script bodies, cookies, or server-side behavior. A result with no findings does not mean the page is secure.
+The quick scan covers only the active tab's top-level DOM at one moment. The optional reload observes selected headers on the top-level document only; it does not capture subresource activity, cross-origin frame contents, external script bodies, cookies, or server-side behavior. Coverage states in each result distinguish completed, untested, unavailable, and inconclusive checks. A result with no findings does not mean the page is secure.
 
 ## Commands
 
