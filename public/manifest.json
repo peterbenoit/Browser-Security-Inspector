@@ -3,7 +3,7 @@
   "name": "PageSentry",
   "version": "0.1.4",
   "description": "Inspect security-relevant evidence exposed by the active browser tab.",
-  "permissions": ["activeTab", "scripting", "storage", "sidePanel", "tabs"],
+  "permissions": ["activeTab", "scripting", "storage", "sidePanel", "tabs", "webNavigation"],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_title": "Open PageSentry"

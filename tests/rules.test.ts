@@ -12,6 +12,7 @@ function observation(overrides: Partial<PageObservation> = {}): PageObservation 
     inlineScriptCount: 0,
     inlineHandlerCount: 0,
     collectedAt: "2026-07-23T00:00:00.000Z",
+    budgetExceeded: false,
     ...overrides
   };
 }

@@ -4,14 +4,25 @@ import type { Finding, ScanMessage, ScanResult, Severity } from "./model";
 const scanButton = requiredButton("scan-button");
 const rescanButton = requiredButton("rescan-button");
 const retryButton = requiredButton("retry-button");
+const exportJsonButton = requiredButton("export-json-button");
+const exportMarkdownButton = requiredButton("export-markdown-button");
 const intro = requiredElement("intro");
 const progress = requiredElement("progress");
 const results = requiredElement("results");
 const error = requiredElement("error");
+const filters = requiredElement("filters");
 
 scanButton.addEventListener("click", () => void startScan());
 rescanButton.addEventListener("click", () => void startScan());
 retryButton.addEventListener("click", () => void startScan());
+exportJsonButton.addEventListener("click", () => exportResult("json"));
+exportMarkdownButton.addEventListener("click", () => exportResult("markdown"));
+
+let currentResult: ScanResult | null = null;
+let currentFindings: Finding[] = [];
+for (const checkbox of filters.querySelectorAll("input[type=checkbox]")) {
+  checkbox.addEventListener("change", () => renderFilteredFindings());
+}
 
 void restoreScanState();
 chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -38,9 +49,9 @@ async function startScan(): Promise<void> {
 }
 
 type StoredScanState =
-  | { status: "scanning"; tabId: number }
-  | { status: "complete"; tabId: number; result: ScanResult }
-  | { status: "error"; tabId: number; error: string };
+  | { status: "scanning"; tabId: number; scanId: string }
+  | { status: "complete"; tabId: number; scanId: string; result: ScanResult }
+  | { status: "error"; tabId: number; scanId: string; error: string };
 
 async function restoreScanState(): Promise<void> {
   const stored = await chrome.storage.session.get("scanState");
@@ -84,14 +95,113 @@ async function getScanTargetTabId(): Promise<number> {
 
 function renderResult(result: ScanResult): void {
   const { findings, observation } = result;
-  requiredElement("result-heading").textContent =
-    findings.length === 0 ? "No findings produced" : `${findings.length} finding${findings.length === 1 ? "" : "s"}`;
   requiredElement("page-url").textContent = observation.pageUrl;
+  requiredElement("budget-notice").hidden = !observation.budgetExceeded;
   renderCounts(findings);
+  currentResult = result;
+  currentFindings = findings;
+  filters.hidden = findings.length === 0;
+  renderFilteredFindings();
+}
+
+function exportResult(format: "json" | "markdown"): void {
+  if (!currentResult) return;
+  const stamp = currentResult.observation.collectedAt.replace(/[:.]/g, "-");
+  const content = format === "json" ? toExportJson(currentResult) : toExportMarkdown(currentResult);
+  const mimeType = format === "json" ? "application/json" : "text/markdown";
+  const extension = format === "json" ? "json" : "md";
+  downloadTextFile(`pagesentry-scan-${stamp}.${extension}`, mimeType, content);
+}
+
+function toExportJson(result: ScanResult): string {
+  return JSON.stringify({ schemaVersion: 1, ...result }, null, 2);
+}
+
+function toExportMarkdown(result: ScanResult): string {
+  const { observation, findings } = result;
+  const lines = [
+    "# PageSentry scan",
+    "",
+    `- **Page:** ${observation.pageUrl}`,
+    `- **Collected at:** ${observation.collectedAt}`,
+    `- **Findings:** ${findings.length}`,
+    ...(observation.budgetExceeded
+      ? ["- **Note:** collection stopped early on a resource, size, or time budget. Some findings may be incomplete."]
+      : []),
+    ""
+  ];
+
+  if (findings.length === 0) {
+    lines.push(
+      "No findings were produced by the checks completed for this page. This is not proof that the page is secure."
+    );
+    return lines.join("\n");
+  }
+
+  for (const item of findings) {
+    lines.push(
+      `## ${item.title}`,
+      "",
+      `- **Rule:** ${item.ruleId}`,
+      `- **Category:** ${item.category}`,
+      `- **Severity:** ${item.severity}`,
+      `- **Confidence:** ${item.confidence}`,
+      `- **Status:** ${item.status}`,
+      "",
+      `**Evidence:** ${item.evidence}`,
+      "",
+      `**Why it matters:** ${item.impact}`,
+      "",
+      `**Recommended action:** ${item.recommendation}`,
+      "",
+      `**Verify:** ${item.verification}`,
+      ""
+    );
+  }
+
+  return lines.join("\n");
+}
+
+function downloadTextFile(filename: string, mimeType: string, content: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function checkedValues(name: string): Set<string> {
+  const values = new Set<string>();
+  for (const checkbox of filters.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)) {
+    if (checkbox.checked) values.add(checkbox.value);
+  }
+  return values;
+}
+
+function renderFilteredFindings(): void {
+  const severities = checkedValues("severity");
+  const confidences = checkedValues("confidence");
+  const categories = checkedValues("category");
+  const filtered = currentFindings.filter(
+    (item) => severities.has(item.severity) && confidences.has(item.confidence) && categories.has(item.category)
+  );
+
+  requiredElement("result-heading").textContent =
+    currentFindings.length === 0
+      ? "No findings produced"
+      : `${currentFindings.length} finding${currentFindings.length === 1 ? "" : "s"}`;
+
+  requiredElement("filter-status").textContent =
+    currentFindings.length === 0
+      ? ""
+      : `Showing ${filtered.length} of ${currentFindings.length} finding${currentFindings.length === 1 ? "" : "s"} matching the selected filters.`;
 
   const container = requiredElement("findings");
   container.replaceChildren();
-  if (findings.length === 0) {
+
+  if (currentFindings.length === 0) {
     const empty = document.createElement("p");
     empty.className = "empty";
     empty.textContent =
@@ -100,7 +210,15 @@ function renderResult(result: ScanResult): void {
     return;
   }
 
-  for (const item of findings) {
+  if (filtered.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "No findings match the selected filters.";
+    container.append(empty);
+    return;
+  }
+
+  for (const item of filtered) {
     const card = document.createElement("article");
     card.className = `finding severity-${item.severity}`;
     card.append(

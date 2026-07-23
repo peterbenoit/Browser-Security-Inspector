@@ -1,6 +1,12 @@
 import { collectPageObservation } from "./collector";
 import type { PageObservation, ScanMessage } from "./model";
 import { analyzeObservation } from "./rules";
+import { validateObservation } from "./validate";
+
+// The current scan generation per tab. A scanId is only "live" while it is the
+// value stored here; navigation or a newer scan replaces/removes it, and any
+// in-flight work for a superseded scanId must not write to scanState.
+const currentScanByTab = new Map<number, string>();
 
 chrome.action.onClicked.addListener((tab) => {
   if (typeof tab.id !== "number") return;
@@ -13,61 +19,77 @@ chrome.action.onClicked.addListener((tab) => {
       tabId: tab.id,
       windowId: tab.windowId,
       grantedAt: Date.now()
-    },
-    scanState: { status: "scanning", tabId: tab.id }
+    }
   });
   void chrome.sidePanel.open({ tabId: tab.id });
-  void executeAndStoreScan(tab.id).catch(() => undefined);
+  void beginScan(tab.id).catch(() => undefined);
 });
 
 chrome.runtime.onMessage.addListener(
   (message: ScanMessage, _sender, sendResponse: (response: ScanMessage) => void) => {
     if (message.type !== "START_SCAN") return false;
 
-    void chrome.storage.session.set({
-      scanState: { status: "scanning", tabId: message.tabId }
-    });
-    void executeAndStoreScan(message.tabId)
-      .then((result) => {
-        sendResponse({
-          type: "SCAN_COMPLETE",
-          result
-        });
-      })
-      .catch((error: unknown) => {
+    void beginScan(message.tabId).then(
+      ({ scanId, result }) => sendResponse({ type: "SCAN_COMPLETE", scanId, result }),
+      (error: unknown) => {
+        const scanId = currentScanByTab.get(message.tabId) ?? "unknown";
         sendResponse({
           type: "SCAN_FAILED",
+          scanId,
           error: error instanceof Error ? error.message : "The page could not be inspected."
         });
-      });
+      }
+    );
 
     return true;
   }
 );
 
-async function executeAndStoreScan(tabId: number) {
+// A same-document navigation (history API) doesn't invalidate a scan; a real
+// top-level navigation replaces the document the scan was reasoning about.
+chrome.webNavigation.onBeforeNavigate.addListener((details) => {
+  if (details.frameId !== 0) return;
+  currentScanByTab.delete(details.tabId);
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  currentScanByTab.delete(tabId);
+});
+
+async function beginScan(tabId: number): Promise<{ scanId: string; result: { observation: PageObservation; findings: ReturnType<typeof analyzeObservation> } }> {
+  const scanId = crypto.randomUUID();
+  currentScanByTab.set(tabId, scanId);
+
+  await setScanStateIfCurrent(tabId, scanId, { status: "scanning", tabId, scanId });
+
   try {
-    const observation = await runScan(tabId);
+    const observation = await runScan(tabId, scanId);
     const result = { observation, findings: analyzeObservation(observation) };
-    await chrome.storage.session.set({
-      scanState: { status: "complete", tabId, result }
-    });
-    return result;
+    await setScanStateIfCurrent(tabId, scanId, { status: "complete", tabId, scanId, result });
+    return { scanId, result };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "The page could not be inspected.";
-    await chrome.storage.session.set({
-      scanState: { status: "error", tabId, error: message }
-    });
+    await setScanStateIfCurrent(tabId, scanId, { status: "error", tabId, scanId, error: message });
     throw error;
   }
 }
 
-async function runScan(tabId: number): Promise<PageObservation> {
+async function setScanStateIfCurrent(tabId: number, scanId: string, scanState: unknown): Promise<void> {
+  if (currentScanByTab.get(tabId) !== scanId) return;
+  await chrome.storage.session.set({ scanState });
+}
+
+async function runScan(tabId: number, scanId: string): Promise<PageObservation> {
   const results = await chrome.scripting.executeScript({
     target: { tabId, frameIds: [0] },
     func: collectPageObservation
   });
+
+  if (currentScanByTab.get(tabId) !== scanId) {
+    throw new Error("The page navigated before the scan finished.");
+  }
+
   const observation = results[0]?.result;
   if (!observation) throw new Error("No page observation was returned.");
-  return observation;
+  return validateObservation(observation);
 }

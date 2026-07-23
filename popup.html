@@ -33,10 +33,40 @@
             <p class="eyebrow">Scan summary</p>
             <h2 id="result-heading"></h2>
           </div>
-          <button id="rescan-button" class="secondary" type="button">Rescan</button>
+          <div class="summary-actions">
+            <button id="export-json-button" class="secondary" type="button">Export JSON</button>
+            <button id="export-markdown-button" class="secondary" type="button">Export Markdown</button>
+            <button id="rescan-button" class="secondary" type="button">Rescan</button>
+          </div>
         </div>
         <p id="page-url" class="page-url"></p>
+        <p id="budget-notice" class="budget-notice" hidden>Collection stopped early on a resource, size, or time budget. Some findings may be incomplete.</p>
         <div id="counts" class="counts"></div>
+
+        <div id="filters" class="filters" hidden>
+          <fieldset class="filter-group">
+            <legend>Severity</legend>
+            <label><input type="checkbox" name="severity" value="high" checked /> High</label>
+            <label><input type="checkbox" name="severity" value="medium" checked /> Medium</label>
+            <label><input type="checkbox" name="severity" value="low" checked /> Low</label>
+            <label><input type="checkbox" name="severity" value="info" checked /> Info</label>
+          </fieldset>
+          <fieldset class="filter-group">
+            <legend>Confidence</legend>
+            <label><input type="checkbox" name="confidence" value="high" checked /> High</label>
+            <label><input type="checkbox" name="confidence" value="medium" checked /> Medium</label>
+            <label><input type="checkbox" name="confidence" value="low" checked /> Low</label>
+          </fieldset>
+          <fieldset class="filter-group">
+            <legend>Category</legend>
+            <label><input type="checkbox" name="category" value="transport" checked /> Transport</label>
+            <label><input type="checkbox" name="category" value="forms" checked /> Forms</label>
+            <label><input type="checkbox" name="category" value="resources" checked /> Resources</label>
+            <label><input type="checkbox" name="category" value="client-code" checked /> Client code</label>
+          </fieldset>
+        </div>
+        <p id="filter-status" class="filter-status" aria-live="polite"></p>
+
         <div id="findings" class="findings"></div>
         <details class="coverage">
           <summary>Coverage and limitations</summary>

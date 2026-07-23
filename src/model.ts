@@ -24,6 +24,8 @@ export interface PageObservation {
   inlineScriptCount: number;
   inlineHandlerCount: number;
   collectedAt: string;
+  /** True when a resource-count, byte, or time budget cut collection short. */
+  budgetExceeded: boolean;
 }
 
 export interface Finding {
@@ -46,5 +48,5 @@ export interface ScanResult {
 
 export type ScanMessage =
   | { type: "START_SCAN"; tabId: number }
-  | { type: "SCAN_COMPLETE"; result: ScanResult }
-  | { type: "SCAN_FAILED"; error: string };
+  | { type: "SCAN_COMPLETE"; scanId: string; result: ScanResult }
+  | { type: "SCAN_FAILED"; scanId: string; error: string };

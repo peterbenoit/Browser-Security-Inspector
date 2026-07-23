@@ -16,12 +16,12 @@ Exit: the unpacked extension builds, scans ordinary pages without mutation, and 
 
 ## Next: harden the Quick Scan foundation
 
-- [ ] Add scan IDs plus tab/document identity and navigation cancellation
-- [ ] Enforce byte and elapsed-time budgets in addition to count caps
-- [ ] Add schema validation at the collector/service-worker boundary
-- [ ] Expand URL and credential-like redaction with adversarial fixtures
-- [ ] Add accessible filters for severity, confidence, and category
-- [ ] Add JSON and Markdown export through a user-initiated object URL
+- [x] Add scan IDs plus tab/document identity and navigation cancellation
+- [x] Enforce byte and elapsed-time budgets in addition to count caps
+- [x] Add schema validation at the collector/service-worker boundary
+- [x] Expand URL and credential-like redaction with adversarial fixtures
+- [x] Add accessible filters for severity, confidence, and category
+- [x] Add JSON and Markdown export through a user-initiated object URL
 - [ ] Add an explicit coverage model for completed, unavailable, and inconclusive checks
 - [ ] Build controlled safe/vulnerable fixture pages and browser integration tests
 
