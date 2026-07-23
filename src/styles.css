@@ -1,0 +1,66 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #e9f2ee;
+  background: #0b1210;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; background: #0b1210; }
+body { margin: 0; min-width: 300px; width: 100%; background: #0b1210; }
+button { font: inherit; }
+.shell { padding: 22px; }
+.masthead, .summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.masthead { border-bottom: 1px solid #23332d; padding-bottom: 16px; }
+.eyebrow { margin: 0 0 4px; color: #8ea69c; font-size: 11px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { margin-bottom: 0; font-size: 23px; letter-spacing: -.03em; }
+h2 { margin-bottom: 0; font-size: 20px; }
+h3 { margin-bottom: 8px; font-size: 15px; line-height: 1.3; }
+.status-dot { width: 9px; height: 9px; margin-top: 9px; border-radius: 50%; background: #48d597; box-shadow: 0 0 16px #48d59788; }
+.intro { padding: 28px 0 4px; }
+.intro > p:first-child { color: #bdcbc5; line-height: 1.55; }
+button { width: 100%; border: 0; border-radius: 9px; padding: 11px 16px; color: #07110d; background: #67e6ae; font-weight: 750; cursor: pointer; }
+button:hover { background: #84efc0; }
+button:focus-visible { outline: 3px solid #b1ffda; outline-offset: 3px; }
+button.secondary { width: auto; padding: 7px 11px; color: #d6e6df; background: #1b2a25; font-size: 12px; }
+.privacy-note { margin: 12px 0 0; color: #789087; font-size: 11px; text-align: center; }
+.progress { padding: 44px 0; text-align: center; color: #aabbb4; }
+.spinner { display: inline-block; width: 24px; height: 24px; margin-bottom: 10px; border: 2px solid #263b33; border-top-color: #67e6ae; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#results, .error { padding-top: 22px; }
+.page-url { margin: 8px 0 16px; overflow: hidden; color: #789087; font: 11px ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 18px; }
+.count { padding: 8px; border: 1px solid #23332d; border-radius: 8px; background: #101a17; text-align: center; }
+.count strong, .count span { display: block; }
+.count strong { font-size: 17px; }
+.count span { color: #879b92; font-size: 10px; text-transform: capitalize; }
+.findings { display: grid; gap: 10px; }
+.finding { position: relative; padding: 15px; border: 1px solid #25362f; border-left-width: 3px; border-radius: 8px; background: #111c18; }
+.finding.severity-high { border-left-color: #ff6b6b; }
+.finding.severity-medium { border-left-color: #f6bd60; }
+.finding.severity-low { border-left-color: #69a7ff; }
+.finding.severity-info { border-left-color: #83958d; }
+.severity { display: inline-block; margin-bottom: 6px; color: #99aca4; font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.evidence { padding: 8px; overflow-wrap: anywhere; border-radius: 5px; color: #9fb0a9; background: #0b1310; font: 10px/1.4 ui-monospace, monospace; }
+.detail { margin-top: 9px; }
+.detail strong { color: #afc0b9; font-size: 11px; }
+.detail p { margin: 2px 0 0; color: #92a69e; font-size: 11px; line-height: 1.45; }
+.meta { margin: 12px 0 0; color: #687d74; font-size: 9px; text-transform: uppercase; }
+.coverage { margin-top: 15px; color: #83988f; font-size: 11px; line-height: 1.5; }
+.coverage summary { cursor: pointer; color: #afc0b9; }
+.coverage p { margin: 8px 0 0; }
+.empty { padding: 16px; border: 1px solid #244335; border-radius: 8px; color: #a9c0b6; background: #102219; line-height: 1.5; }
+.error h2 { color: #ff9c9c; }
+.error p { color: #acbbb5; line-height: 1.5; }
+[hidden] { display: none !important; }
+
+@media (max-width: 360px) {
+  .shell { padding: 18px; }
+  .counts { grid-template-columns: repeat(2, 1fr); }
+  .summary { align-items: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}

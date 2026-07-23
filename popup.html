@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>PageSentry</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="masthead">
+        <div>
+          <p class="eyebrow">Browser evidence inspector</p>
+          <h1>PageSentry</h1>
+        </div>
+        <span class="status-dot" aria-hidden="true"></span>
+      </header>
+
+      <section id="intro" class="intro">
+        <p>Inspect the active page for a focused set of transport, form, and resource signals.</p>
+        <button id="scan-button" type="button">Scan this page</button>
+        <p class="privacy-note">Local and passive. Page content and field values are not collected.</p>
+      </section>
+
+      <section id="progress" class="progress" hidden aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Observing the page…</p>
+      </section>
+
+      <section id="results" hidden aria-live="polite">
+        <div class="summary">
+          <div>
+            <p class="eyebrow">Scan summary</p>
+            <h2 id="result-heading"></h2>
+          </div>
+          <button id="rescan-button" class="secondary" type="button">Rescan</button>
+        </div>
+        <p id="page-url" class="page-url"></p>
+        <div id="counts" class="counts"></div>
+        <div id="findings" class="findings"></div>
+        <details class="coverage">
+          <summary>Coverage and limitations</summary>
+          <p>This quick scan observes the current top-level DOM only. It does not test server-side behavior, authorization, response headers, or cross-origin frame contents.</p>
+        </details>
+      </section>
+
+      <section id="error" class="error" hidden role="alert">
+        <h2>Unable to scan this page</h2>
+        <p id="error-message"></p>
+        <button id="retry-button" class="secondary" type="button">Try again</button>
+      </section>
+    </main>
+    <script type="module" src="/src/popup.ts"></script>
+  </body>
+</html>
