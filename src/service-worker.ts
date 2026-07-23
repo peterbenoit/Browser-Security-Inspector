@@ -1,5 +1,6 @@
 import { collectPageObservation } from "./collector";
 import { deepScanCoverage, quickScanCoverage } from "./coverage";
+import { createHeaderObservation } from "./header-observation";
 import type { HeaderObservation, PageObservation, ScanMessage, ScanResult } from "./model";
 import { originPatternForPage, requireOriginPermission } from "./origin-permission";
 import { analyzeObservation } from "./rules";
@@ -147,37 +148,18 @@ function reloadAndCaptureHeaders(tabId: number, expectedOrigin: string): Promise
     let loaded = false;
     const timeout = setTimeout(() => finish(new Error("Timed out while waiting for the reloaded page.")), 15_000);
 
-    const onHeaders = (
-      details: chrome.webRequest.OnHeadersReceivedDetails
-    ): chrome.webRequest.BlockingResponse | undefined => {
+    const onCompleted = (details: chrome.webRequest.OnCompletedDetails): void => {
       if (details.tabId !== tabId || details.type !== "main_frame") return undefined;
       let responseUrl: URL;
       try {
         responseUrl = new URL(details.url);
       } catch {
-        return undefined;
+        return;
       }
-      if (responseUrl.origin !== expectedOrigin) return undefined;
+      if (responseUrl.origin !== expectedOrigin) return;
 
-      const allowedHeaders = new Set([
-        "content-security-policy",
-        "content-security-policy-report-only",
-        "strict-transport-security",
-        "x-frame-options",
-        "x-content-type-options",
-        "referrer-policy",
-        "permissions-policy"
-      ]);
-      const headers: Record<string, string> = {};
-      for (const header of details.responseHeaders ?? []) {
-        const name = header.name.toLowerCase();
-        if (!allowedHeaders.has(name) || typeof header.value !== "string") continue;
-        const boundedValue = header.value.slice(0, 8_192);
-        headers[name] = headers[name] ? `${headers[name]}, ${boundedValue}`.slice(0, 8_192) : boundedValue;
-      }
-      captured = { url: details.url, statusCode: details.statusCode, headers };
+      captured = createHeaderObservation(details.url, details.statusCode, details.responseHeaders);
       maybeResolve();
-      return undefined;
     };
 
     const onUpdated = (updatedTabId: number, changeInfo: { status?: string }): void => {
@@ -192,17 +174,17 @@ function reloadAndCaptureHeaders(tabId: number, expectedOrigin: string): Promise
 
     function finish(error: Error | null, result?: HeaderObservation): void {
       clearTimeout(timeout);
-      chrome.webRequest.onHeadersReceived.removeListener(onHeaders);
+      chrome.webRequest.onCompleted.removeListener(onCompleted);
       chrome.tabs.onUpdated.removeListener(onUpdated);
       if (error) reject(error);
       else if (result) resolve(result);
       else reject(new Error("No main-document header observation was captured."));
     }
 
-    chrome.webRequest.onHeadersReceived.addListener(
-      onHeaders,
+    chrome.webRequest.onCompleted.addListener(
+      onCompleted,
       { urls: [`${expectedOrigin}/*`], types: ["main_frame"] },
-      ["responseHeaders"]
+      ["responseHeaders", "extraHeaders"]
     );
     chrome.tabs.onUpdated.addListener(onUpdated);
     void chrome.tabs.reload(tabId);

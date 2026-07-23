@@ -19,6 +19,7 @@ All notable changes to PageSentry are documented here. The format follows Keep a
 - Bind each scan to the exact tab that received the toolbar action's temporary `activeTab` grant instead of rediscovering a tab from the side-panel context.
 - Start the initial scan inside the toolbar action handler and hand its result to the side panel through session storage, keeping injection inside Chrome's `activeTab` user-gesture boundary.
 - Group cross-origin scripts without SRI into one informational finding with dynamic-hosting context.
+- Capture security headers from the completed main-document response so intermediate navigation responses cannot produce false missing-header findings.
 - Passive, user-triggered scan of the active top-level page.
 - Bounded DOM collector that excludes field values and redacts URL values.
 - Initial rules for HTTP transport, insecure password forms, sensitive GET forms, password autocomplete, cross-origin scripts without SRI, and inline event handlers.
